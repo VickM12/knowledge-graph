@@ -9,9 +9,12 @@ import pandas as pd
 
 
 def _to_safe_str(value) -> str:
-    if pd.isna(value):
-        return ""
-    return str(value)
+    try:
+        if pd.isna(value):
+            return ""
+    except Exception:
+        pass
+    return str(value) if value is not None else ""
 
 
 def _title_case_type(name: str) -> str:
@@ -54,13 +57,14 @@ def build_graph_from_csv(
     - All other columns are stored as node properties.
     """
     csv_path = Path(csv_path)
-    df = pd.read_csv(csv_path)
+    # Read all as strings to avoid float-int coercion like 3.0
+    df = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
 
     if id_column not in df.columns:
         raise ValueError(f"id_column '{id_column}' not found in CSV columns: {list(df.columns)}")
 
     if drop_na_ids:
-        df = df[~df[id_column].isna()].copy()
+        df = df[df[id_column].astype(str).str.strip() != ""].copy()
 
     graph = nx.MultiDiGraph()
     relation_map = relation_map or {}
@@ -73,14 +77,14 @@ def build_graph_from_csv(
         ]
 
     for _, row in df.iterrows():
-        raw_id = _to_safe_str(row[id_column])
+        raw_id = str(row[id_column]).strip()
         if raw_id == "":
             continue
 
         node_id = f"{entity_type}:{raw_id}"
 
         # Node properties: include selected text columns
-        properties = {c: _to_safe_str(row[c]) for c in text_columns if c in df.columns}
+        properties = {c: _to_safe_str(row[c]).strip() for c in text_columns if c in df.columns}
         graph.add_node(
             node_id,
             type=entity_type,
@@ -92,7 +96,7 @@ def build_graph_from_csv(
         for col in df.columns:
             if col == id_column or not col.endswith("_id"):
                 continue
-            target_raw = _to_safe_str(row[col])
+            target_raw = str(row[col]).strip()
             if target_raw == "":
                 continue
 
