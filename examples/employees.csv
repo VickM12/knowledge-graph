@@ -1,0 +1,6 @@
+id,name,title,manager_id,department_id
+1,Alice,Engineer,3,10
+2,Bob,Designer,3,10
+3,Carol,Manager,,10
+4,David,Engineer,3,20
+5,Eve,Engineer,3,20
